@@ -189,6 +189,96 @@ const DEFAULT_STATE = {
   scoring: [6, 4, 3, 2, 1, 0],
 };
 
+// ── Station schedule ──────────────────────────────────────────
+// Maps event ID → ordered list of { time, classes[], note? }
+const STATION_SCHEDULE = {
+  'ev-1500': [
+    { time: '9:30–9:50',  classes: ['6FI','6R','6S','6W'] },
+    { time: '9:50–10:10', classes: ['5FI','5M','5U'] },
+  ],
+  'ev-lj': [
+    { time: '10:10–10:30', classes: ['6FI'] },
+    { time: '11:00–11:20', classes: ['6W'] },
+    { time: '12:00–12:20', classes: ['5U'] },
+    { time: '12:20–12:40', classes: ['5M'] },
+    { time: '12:40–1:00',  classes: ['6S'] },
+    { time: '1:00–1:20',   classes: ['6R'] },
+    { time: '1:40–2:00',   classes: ['5FI'] },
+  ],
+  'ev-sj': [
+    { time: '10:10–10:30', classes: ['5FI'] },
+    { time: '10:30–10:50', classes: ['6FI'] },
+    { time: '11:20–11:40', classes: ['6W'] },
+    { time: '12:20–12:40', classes: ['5U'] },
+    { time: '12:40–1:00',  classes: ['5M'] },
+    { time: '1:00–1:20',   classes: ['6S'] },
+    { time: '1:20–1:40',   classes: ['6R'] },
+  ],
+  'ev-100': [
+    { time: '10:30–10:50', classes: ['5FI'] },
+    { time: '11:00–11:20', classes: ['6FI'] },
+    { time: '12:20–12:40', classes: ['6W'] },
+    { time: '12:40–1:00',  classes: ['5U'] },
+    { time: '1:00–1:20',   classes: ['5M'] },
+    { time: '1:20–1:40',   classes: ['6S'] },
+    { time: '1:40–2:00',   classes: ['6R'] },
+  ],
+  'ev-thr': [
+    { time: '10:10–10:30', classes: ['6R'] },
+    { time: '11:20–11:40', classes: ['6FI'] },
+    { time: '11:40–12:00', classes: ['5FI'] },
+    { time: '12:40–1:00',  classes: ['6W'] },
+    { time: '1:00–1:20',   classes: ['5U'] },
+    { time: '1:20–1:40',   classes: ['5M'] },
+    { time: '1:40–2:00',   classes: ['6S'] },
+  ],
+  'ev-800': [
+    { time: '10:10–10:30', classes: ['6S'] },
+    { time: '10:30–10:50', classes: ['6R'] },
+    { time: '12:00–12:20', classes: ['5FI'] },
+    { time: '12:20–12:40', classes: ['6FI'] },
+    { time: '1:00–1:20',   classes: ['6W'] },
+    { time: '1:20–1:40',   classes: ['5U'] },
+    { time: '1:40–2:00',   classes: ['5M'] },
+  ],
+  'ev-kck': [
+    { time: '10:10–10:30', classes: ['5M'] },
+    { time: '10:30–10:50', classes: ['6S'] },
+    { time: '11:00–11:20', classes: ['6R'] },
+    { time: '12:20–12:40', classes: ['5FI'] },
+    { time: '12:40–1:00',  classes: ['6FI'] },
+    { time: '1:20–1:40',   classes: ['6W'] },
+    { time: '1:40–2:00',   classes: ['5U'] },
+  ],
+  'ev-200': [
+    { time: '10:10–10:30', classes: ['5U'] },
+    { time: '10:30–10:50', classes: ['5M'],  note: '⚠ starts 10:40 — track stagger' },
+    { time: '11:00–11:20', classes: ['6S'] },
+    { time: '11:20–11:40', classes: ['6R'] },
+    { time: '12:40–1:00',  classes: ['5FI'], note: '⚠ starts 12:50 — track stagger' },
+    { time: '1:00–1:20',   classes: ['6FI'] },
+    { time: '1:40–2:00',   classes: ['6W'],  note: '⚠ starts 1:50 — track stagger' },
+  ],
+  'ev-hj': [
+    { time: '10:10–10:30', classes: ['6W'] },
+    { time: '10:30–10:50', classes: ['5U'] },
+    { time: '11:20–11:40', classes: ['6S'] },
+    { time: '11:40–12:00', classes: ['5M'] },
+    { time: '12:20–12:40', classes: ['6R'] },
+    { time: '1:00–1:20',   classes: ['5FI'] },
+    { time: '1:20–1:40',   classes: ['6FI'] },
+  ],
+  'ev-400': [
+    { time: '10:30–10:50', classes: ['6W'],  note: '⚠ goes first — track stagger' },
+    { time: '11:40–12:00', classes: ['5U'] },
+    { time: '12:00–12:20', classes: ['5M'] },
+    { time: '12:20–12:40', classes: ['6S'] },
+    { time: '12:40–1:00',  classes: ['6R'],  note: '⚠ goes first — track stagger' },
+    { time: '1:20–1:40',   classes: ['5FI'] },
+    { time: '1:40–2:00',   classes: ['6FI'], note: '⚠ goes first — track stagger' },
+  ],
+};
+
 // ── State ─────────────────────────────────────────────────────
 let state;
 let activeTab = 'athletes';
@@ -246,6 +336,7 @@ function render() {
   switch (activeTab) {
     case 'athletes':  renderAthletes(); break;
     case 'schedule':  renderSchedule(); break;
+    case 'stations':  renderStations(); break;
     case 'results':   renderResults(); break;
     case 'standings': renderStandings(); break;
   }
@@ -581,6 +672,95 @@ function renderHeatBlock(heat, available) {
 }
 
 // ══════════════════════════════════════════════════════════════
+// Stations Tab
+// ══════════════════════════════════════════════════════════════
+function renderStations() {
+  const tab = el('tab-stations');
+
+  tab.innerHTML = `
+    <div class="tab-header">
+      <h2>Station Sheets</h2>
+      <button class="btn btn-secondary btn-sm" onclick="window.print()">Print</button>
+    </div>
+    ${state.events.map(ev => {
+      const slots = STATION_SCHEDULE[ev.id] || [];
+      const typeLabel = ev.type === 'track' ? '🏃 Track' : '🏅 Field';
+      return `
+        <div class="card event-card station-card">
+          <div class="event-card-header">
+            <div>
+              <span class="badge badge-type">${typeLabel}</span>
+              <h3 style="margin-top:6px">${esc(ev.name)}</h3>
+            </div>
+          </div>
+          ${slots.length === 0
+            ? '<p class="empty-state">No schedule defined.</p>'
+            : slots.map(slot => slot.classes.map(cls => {
+                const athletes = state.athletes.filter(a => a.team === cls);
+                const males   = athletes.filter(a => a.gender === 'M');
+                const females = athletes.filter(a => a.gender === 'F');
+                return `
+                  <div class="heat-block station-slot">
+                    <div class="heat-header">
+                      <strong style="font-size:1rem">${cls}</strong>
+                      <span class="muted">${slot.time}</span>
+                      ${slot.note ? `<span class="station-note">${slot.note}</span>` : ''}
+                      <span class="muted" style="margin-left:auto;font-size:0.8rem">${athletes.length} athletes</span>
+                    </div>
+                    <div class="roster-grid">
+                      <div>
+                        <div class="roster-col-header">Male (${males.length})</div>
+                        ${males.length === 0
+                          ? '<div class="roster-name muted">—</div>'
+                          : males.map(a => `<div class="roster-name">${esc(a.name)}</div>`).join('')}
+                      </div>
+                      <div>
+                        <div class="roster-col-header">Female (${females.length})</div>
+                        ${females.length === 0
+                          ? '<div class="roster-name muted">—</div>'
+                          : females.map(a => `<div class="roster-name">${esc(a.name)}</div>`).join('')}
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')).join('')
+          }
+        </div>
+      `;
+    }).join('')}
+  `;
+}
+
+// ── Leaderboard helper ────────────────────────────────────────
+function buildEventLeaderboard(eventId) {
+  const ev = getEvent(eventId);
+  const allResults = getHeatsForEvent(eventId).flatMap(h =>
+    getResultsForHeat(h.id)
+      .filter(r => r.place != null)
+      .map(r => {
+        const a = getAthlete(r.athleteId);
+        return a ? { name: a.name, team: a.team, grade: String(a.grade), gender: a.gender, place: r.place, value: r.value } : null;
+      })
+      .filter(Boolean)
+  );
+
+  const sortFn = ev?.unit === 'time'
+    ? (a, b) => (parseFloat(a.value) || Infinity) - (parseFloat(b.value) || Infinity) || a.place - b.place
+    : ev?.unit === 'distance'
+    ? (a, b) => (parseFloat(b.value) || 0) - (parseFloat(a.value) || 0) || a.place - b.place
+    : (a, b) => a.place - b.place;
+
+  const groups = {};
+  [['5','M'],['5','F'],['6','M'],['6','F']].forEach(([grade, gender]) => {
+    groups[grade + gender] = allResults
+      .filter(r => r.grade === grade && r.gender === gender)
+      .sort(sortFn)
+      .slice(0, 5);
+  });
+  return groups;
+}
+
+// ══════════════════════════════════════════════════════════════
 // Results Tab
 // ══════════════════════════════════════════════════════════════
 function renderResults() {
@@ -848,33 +1028,44 @@ function renderStandings() {
       </details>
     </div>
 
-    ${eventBreakdown.map(eb => `
-      <div class="card">
-        <h3>${esc(eb.event.name)}</h3>
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Place</th>
-              <th>Athlete</th>
-              <th>Team</th>
-              ${hasAnyValue(eb.rows) ? '<th>Result</th>' : ''}
-              <th>Pts</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${eb.rows.map(r => `
-              <tr>
-                <td>${ordinal(r.place)}</td>
-                <td>${esc(r.athleteName)}</td>
-                <td>${esc(r.team)}</td>
-                ${hasAnyValue(eb.rows) ? `<td>${esc(r.value || '—')}</td>` : ''}
-                <td><strong>${r.points}</strong></td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    `).join('')}
+    <div class="tab-header" style="margin-top:8px">
+      <h2>Event Leaders</h2>
+      <span style="font-size:0.8rem;color:var(--muted)">auto-refreshes every 20s</span>
+    </div>
+
+    ${state.events.map(ev => {
+      const groups = buildEventLeaderboard(ev.id);
+      const hasAny = Object.values(groups).some(g => g.length > 0);
+      if (!hasAny) return '';
+      const medalIcon = i => i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i+1}.`;
+      const medalClass = i => i === 0 ? 'lb-gold' : i === 1 ? 'lb-silver' : i === 2 ? 'lb-bronze' : '';
+      return `
+        <div class="card">
+          <h3>${esc(ev.name)}</h3>
+          <div class="leaderboard-grid">
+            ${[['5','M','Grade 5 — Boys'],['5','F','Grade 5 — Girls'],['6','M','Grade 6 — Boys'],['6','F','Grade 6 — Girls']].map(([grade, gender, label]) => {
+              const rows = groups[grade + gender] || [];
+              return `
+                <div class="lb-group">
+                  <div class="lb-group-header">${label}</div>
+                  ${rows.length === 0
+                    ? '<div class="lb-empty">No results yet</div>'
+                    : rows.map((r, i) => `
+                        <div class="lb-row ${medalClass(i)}">
+                          <span class="lb-rank">${medalIcon(i)}</span>
+                          <span class="lb-name">${esc(r.name)}</span>
+                          <span class="lb-team">${esc(r.team)}</span>
+                          ${r.value ? `<span class="lb-value">${esc(r.value)}</span>` : ''}
+                        </div>
+                      `).join('')
+                  }
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }).join('')}
 
     <div class="card" style="text-align:right">
       <button class="btn btn-ghost btn-sm" id="btn-reset-all" style="color:var(--danger)">
@@ -904,4 +1095,7 @@ document.addEventListener('DOMContentLoaded', () => {
   loadState();
   setupNav();
   render();
+  setInterval(() => {
+    if (activeTab === 'standings') renderStandings();
+  }, 20000);
 });
