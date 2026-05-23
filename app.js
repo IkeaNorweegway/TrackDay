@@ -284,15 +284,40 @@ let state;
 let activeTab = 'athletes';
 let resultsState = { eventId: null, heatId: null };
 
+function generateInitialHeats() {
+  const heats = [];
+  const heatAthletes = [];
+  const classOrder = ['6FI','6R','6S','6W','5FI','5M','5U'];
+  state.events.forEach(ev => {
+    let num = 1;
+    classOrder.forEach(cls => {
+      ['M','F'].forEach(gender => {
+        const members = state.athletes.filter(a => a.team === cls && a.gender === gender);
+        if (members.length === 0) return;
+        const hid = `h-${ev.id}-${cls}-${gender}`;
+        const label = `${cls} — ${gender === 'M' ? 'Male' : 'Female'}`;
+        heats.push({ id: hid, eventId: ev.id, number: num++, label });
+        members.forEach(a => heatAthletes.push({ heatId: hid, athleteId: a.id }));
+      });
+    });
+  });
+  return { heats, heatAthletes };
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem('tfday');
     state = raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(DEFAULT_STATE));
-    // Migrate: ensure all expected fields exist
     if (!state.heatAthletes) state.heatAthletes = [];
     if (!state.scoring) state.scoring = DEFAULT_STATE.scoring;
   } catch {
     state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  }
+  if (state.heats.length === 0 && state.athletes.length > 0) {
+    const { heats, heatAthletes } = generateInitialHeats();
+    state.heats = heats;
+    state.heatAthletes = heatAthletes;
+    saveState();
   }
 }
 
@@ -639,7 +664,7 @@ function renderHeatBlock(heat, available) {
   return `
     <div class="heat-block">
       <div class="heat-header">
-        <strong>Heat ${heat.number}</strong>
+        <strong>${heat.label || 'Heat ' + heat.number}</strong>
         <span class="muted" style="font-size:0.8rem">${athletes.length} athlete${athletes.length !== 1 ? 's' : ''}</span>
         ${hasResults ? '<span class="badge badge-success">✓ Results In</span>' : ''}
         <button class="btn btn-sm btn-link" data-delete-heat="${heat.id}" style="margin-left:auto">Delete Heat</button>
@@ -810,7 +835,7 @@ function renderResults() {
               const count = getAthletesInHeat(h.id).length;
               const done = getResultsForHeat(h.id).length > 0;
               return `<option value="${h.id}" ${h.id === resultsState.heatId ? 'selected' : ''}>
-                Heat ${h.number} — ${count} athletes${done ? ' ✓' : ''}
+                ${h.label || 'Heat ' + h.number} — ${count} athletes${done ? ' ✓' : ''}
               </option>`;
             }).join('') : ''}
           </select>
@@ -889,7 +914,7 @@ function renderResultsForm(heat, athletes, existingResults, event) {
   return `
     <div class="card">
       <div class="results-header">
-        <h3>Heat ${heat.number} &mdash; ${athletes.length} athlete${athletes.length !== 1 ? 's' : ''}</h3>
+        <h3>${heat.label || 'Heat ' + heat.number} &mdash; ${athletes.length} athlete${athletes.length !== 1 ? 's' : ''}</h3>
         ${hasResults ? '<span class="badge badge-success">✓ Saved</span>' : ''}
       </div>
       <p style="font-size:0.82rem;color:var(--muted);margin-bottom:14px">
